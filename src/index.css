@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
+
+  /* Vibrant Palette Colors */
+  --color-saffron: #FF9933;
+  --color-burnt-orange: #D35400;
+  --color-ochre: #E67E22;
+  --color-gold: #FFD700;
+  --color-yellow-bright: #F1C40F;
+  --color-henna: #8B4513;
+  --color-wood: #5D4037;
+  --color-santhe-green: #27AE60;
+  --color-santhe-red: #C0392B;
+  --color-cream: #FFF8E7;
+  --color-peach: #FDF2E9;
+  --color-border-light: #FAD7A0;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-wood font-sans;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display font-black tracking-tight;
+  }
+}
+
+.indian-flag-bar {
+  background: linear-gradient(to right, #FF9933, #FFFFFF, #138808);
+}
+
+.santhe-card-shadow {
+  box-shadow: 0 4px 0 rgba(139, 69, 19, 0.1);
+}
+
+.santhe-button-shadow {
+  box-shadow: 0 6px 0 #1E8449;
+}
+
+.santhe-button-shadow-orange {
+  box-shadow: 0 6px 0 #A04000;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

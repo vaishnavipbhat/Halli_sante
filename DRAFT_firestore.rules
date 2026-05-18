@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // H1: GLOBAL HELPERS
+    // -------------------------------------------------------------------------
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // -------------------------------------------------------------------------
+    // H2: ENTITY VALIDATORS
+    // -------------------------------------------------------------------------
+    function isValidUser(user) {
+      return user.keys().hasAll(['uid', 'mobile', 'role', 'createdAt'])
+        && user.keys().size() <= 6
+        && user.uid == request.auth.uid
+        && user.mobile is string && user.mobile.size() <= 15
+        && user.role in ['artisan', 'buyer']
+        && user.createdAt == (resource == null ? request.time : existing().createdAt);
+    }
+
+    function isValidProduct(product) {
+      return product.keys().hasAll(['name', 'price', 'category', 'artisanId', 'artisanName', 'createdAt'])
+        && product.keys().size() <= 9
+        && product.name is string && product.name.size() > 0 && product.name.size() <= 100
+        && product.price is number && product.price >= 0
+        && product.category is string && product.category.size() <= 50
+        && product.artisanId == request.auth.uid
+        && product.artisanName is string && product.artisanName.size() <= 100
+        && product.createdAt == (resource == null ? request.time : existing().createdAt);
+    }
+
+    function isValidMessage(msg) {
+      return msg.keys().hasAll(['buyerId', 'artisanId', 'productId', 'text', 'createdAt'])
+        && msg.keys().size() == 5
+        && msg.buyerId == request.auth.uid
+        && msg.artisanId is string && msg.artisanId.size() <= 128
+        && msg.productId is string && msg.productId.size() <= 128
+        && msg.text is string && msg.text.size() > 0 && msg.text.size() <= 1000
+        && msg.createdAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // R1: DEFAULT DENY
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // R2: USERS COLLECTION
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'bio', 'mobile']);
+    }
+
+    // -------------------------------------------------------------------------
+    // R3: PRODUCTS COLLECTION
+    // -------------------------------------------------------------------------
+    match /products/{productId} {
+      allow list: if true; // Public browse
+      allow get: if true;
+      allow create: if isSignedIn() && isValidProduct(incoming())
+        // Verify they are actually marked as an artisan in their profile
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'artisan';
+      allow update: if isSignedIn() && existing().artisanId == request.auth.uid && isValidProduct(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'category', 'description', 'imageUrl']);
+      allow delete: if isSignedIn() && existing().artisanId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // R4: MESSAGES COLLECTION
+    // -------------------------------------------------------------------------
+    match /messages/{messageId} {
+      allow list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || resource.data.artisanId == request.auth.uid);
+      allow get: if isSignedIn() && (resource.data.buyerId == request.auth.uid || resource.data.artisanId == request.auth.uid);
+      allow create: if isSignedIn() && isValidMessage(incoming())
+        && exists(/databases/$(database)/documents/products/$(incoming().productId));
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Halli-Santhe Digital",
+  "description": "A hyper-local marketplace connecting village artisans with buyers, promoting 'Vocal for Local' through a digital catalog of traditional Indian crafts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
